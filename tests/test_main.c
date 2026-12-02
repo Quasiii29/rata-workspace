@@ -10,6 +10,7 @@ int main(void) {
 
     run_core_tests(&t);
     run_engine_tests(&t);
+    run_ratacalc_tests(&t);
 
     printf("\nSummary: %d assertions passed, %d failed.\n", t.passed, t.failed);
     return (t.failed == 0) ? 0 : 1;

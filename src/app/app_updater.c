@@ -28,7 +28,7 @@
 #ifdef _WIN32
 
 #define RATA_RELEASE_HOST      L"github.com"
-#define RATA_MANIFEST_URL_PATH L"/omerd2905/rata-workspace/releases/latest/download/update-manifest.txt"
+#define RATA_MANIFEST_URL_PATH L"/Quasiii29/rata-workspace/releases/latest/download/update-manifest.txt"
 #define RATA_MAX_DOWNLOAD_SIZE (512ULL * 1024ULL * 1024ULL)
 
 struct AppUpdater {
@@ -273,7 +273,7 @@ static RataStatus download_installer_to_file(HINTERNET hSession,
     char rel_narrow[256];
     wchar_t rel_wide[256];
     int n = snprintf(rel_narrow, sizeof(rel_narrow),
-                     "/omerd2905/rata-workspace/releases/download/v%s/"
+                     "/Quasiii29/rata-workspace/releases/download/v%s/"
                      "rata-workspace-v%s-windows-x86_64-setup.exe",
                      verified_version, verified_version);
     if (n <= 0 || (size_t)n >= sizeof(rel_narrow) || !utf8_to_wide(rel_narrow, rel_wide, 256u)) {

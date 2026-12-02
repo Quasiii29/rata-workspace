@@ -3,6 +3,23 @@
 All notable changes to **Rata Workspace** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+- **RataCalc (Phase 2 — Comms & EE Solver Workspace, `src/ui/ui_ratacalc.c`, `src/ui/ui_ratacalc_digital.c`)**:
+  - Shared `Given -> Formula -> Substitution -> Result` derivation sheet (`RataCalcSheet`) with SI engineering prefix formatting (`f`..`T`) and right-aligned result badges that elide long headers cleanly.
+  - **EE Workbench (`src/engines/calc_steps.c`)**: multi-statement variable-binding EE scratchpad (`;` and `\n` separators, `#` and `//` comments stripped before `;` split, exact 2019 SI constants `c`, `k_B`, `q_e`, `eta0`, `T0`, reserved `pi`/`e` protection) paired with an RF power (`dBm`/`dBW`/`W`/`V_rms`/`V_pk`), Johnson–Nyquist thermal noise ($N_0 = k_B T_{\text{sys}}$), and Noise Figure ($T_e = T_0(F - 1)$) solver.
+  - **Analog Modulation (`src/engines/comms_analog.c`)**: `AM DSB-LC`, `DSB-SC`, `SSB-USB`, `FM`, and `PM` solver with pure-C11 symmetric midpoint Bessel quadrature `comms_bessel_jn`, overmodulation detection ($\mu > 1$), Carson & 99% Bessel energy bandwidths, carrier/sideband power efficiency, waveforms, and stem spectra.
+  - **RF Link Budget (`src/engines/comms_analog.c`)**: Friis free-space and log-distance path loss, wavelength, EIRP, received power $P_r$, $C/N_0$, SNR, $E_b/N_0$, sensitivity $P_{r,\min}$, fade margin, `km`-formatted $d_{\max}$, and link power cascade plots.
+  - **Quantization, TDM PCM & Baseband Line Codes (`src/engines/comms_digital.c`)**: uniform mid-riser staircase & quantization error, sinusoidal/uniform & $\mu$-law companding SQNR, overload warnings, TDM PCM bit rate & Nyquist bandwidth, plus `Unipolar NRZ`, `Polar NRZ`, `Unipolar RZ`, `Bipolar AMI`, and `Manchester` waveforms and continuous PSDs.
+  - **AWGN BER & Matched Filter (`src/engines/comms_digital.c`)**: bidirectional `Eb/N0 <-> BER` solver via bisection across `BPSK`, `QPSK`, coherent/non-coherent `BFSK`, `DBPSK`, `16-QAM`, and `64-QAM` with waterfall curves, plus optimal AWGN matched filter ($E_s$, causal $h_{\text{opt}}(t) = s(T - t)$, Simpson-quadrature correlator $y(t)$, $\text{SNR}_{\max} = 2 E_s / N_0$) for Rectangular, Half-Sine, Triangular, and Raised-Cosine pulses.
+  - **Shannon–Hartley Capacity (`src/engines/comms_digital.c`)**: bidirectional `Solve C` / `Solve SNR` / `Solve BW` solver and bandwidth-efficiency plane ($\eta = R_b/B$ vs $(E_b/N_0)_{\min}$ with $-1.5917\,\text{dB}$ wideband limit).
+  - `[ratacalc]` `.rata` project file persistence, textbook ground-truth unit suite (`tests/test_ratacalc.c`), and `fuzz_calc_notebook` fuzz harness.
+
+### Changed
+- **Vector Formula Symbols (`src/ui/ui_formula.c`)**: added crisp vector strokes and exact widths for `\alpha`, `\beta`, `\gamma`, `\varepsilon`, `\eta`, `\lambda`, `\rho`, and `\sigma` so subscripted/superscripted Greek symbols never fall back to ASCII text.
+- **GitHub Repository Namespace (`Quasiii29/rata-workspace`) & Build Dependencies**: updated Windows signed release updater URLs (`src/app/app_updater.c`), Nix flake metadata, Inno Setup metadata, and documentation to `Quasiii29/rata-workspace`, and added `VERSION` prerequisites to incremental `Makefile` object rules.
+
 ## [0.1.3] - 2026-11-25
 
 ### Added
@@ -33,7 +50,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - **Windows GUI Subsystem & `PATH`**: linked `rata-workspace.exe` with `-mwindows` (no stray console window when launched from Start Menu/Explorer) while preserving piped stdout/stderr and attaching to parent PowerShell/cmd consoles for `--version`, `--help`, and `--update`; per-user Inno Setup installer now registers `{app}` in `HKCU\Environment\Path` and relaunches after silent upgrades.
 - **Nyquist-Boundary Sampling (`src/engines/dsp_sampling.c`)**: explicitly detects $f \equiv 0$ and $f \equiv f_s/2 \pmod{f_s}$, reporting effective amplitude $A\cos(\phi)$ and unrecoverable phase in RataWave instead of `phi -> -phi`.
-- **Nix Flake & `stable` Branch**: locked `flake.lock` against `nixos-26.05`, wrapped runtime `LD_LIBRARY_PATH` (`libGL`, X11 libs, `libngspice`) and `PATH` (`ghdl`), added `/nix/store` update guidance in the About dialog, and configured releases to fast-forward the `stable` branch (`github:omerd2905/rata-workspace/stable`).
+- **Nix Flake & `stable` Branch**: locked `flake.lock` against `nixos-26.05`, wrapped runtime `LD_LIBRARY_PATH` (`libGL`, X11 libs, `libngspice`) and `PATH` (`ghdl`), added `/nix/store` update guidance in the About dialog, and configured releases to fast-forward the `stable` branch (`github:Quasiii29/rata-workspace/stable`).
 
 ## [0.1.0] - 2026-11-23
 

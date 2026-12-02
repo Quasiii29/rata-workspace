@@ -212,15 +212,15 @@ $(OBJ_DIR)/src/ui/ui_raygui_impl.o: src/ui/ui_raygui_impl.c
 	@mkdir -p $(dir $@)
 	$(CC) $(RAYGUI_IMPL_CFLAGS) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/src/ui/%.o: src/ui/%.c
+$(OBJ_DIR)/src/ui/%.o: src/ui/%.c VERSION
 	@mkdir -p $(dir $@)
 	$(CC) $(UI_CFLAGS) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/src/app/%.o: src/app/%.c
+$(OBJ_DIR)/src/app/%.o: src/app/%.c VERSION
 	@mkdir -p $(dir $@)
 	$(CC) $(UI_CFLAGS) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/tests/ui_smoke.o: tests/ui_smoke.c
+$(OBJ_DIR)/tests/ui_smoke.o: tests/ui_smoke.c VERSION
 	@mkdir -p $(dir $@)
 	$(CC) $(UI_CFLAGS) -MMD -MP -c $< -o $@
 

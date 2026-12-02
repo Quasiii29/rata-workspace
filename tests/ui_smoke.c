@@ -3,10 +3,32 @@
 #include <string.h>
 
 #include "core/arena.h"
+#include "engines/project_file.h"
 #include "raylib.h"
+#include "ui/ui_ratacalc.h"
 #include "ui/ui_ratawave.h"
 #include "ui/ui_shell.h"
 #include "ui/ui_theme.h"
+
+static void save_shot(const char *shot_dir, const char *filename) {
+    if (shot_dir == NULL || filename == NULL) {
+        return;
+    }
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s", shot_dir, filename);
+    Image img = LoadImageFromScreen();
+    ExportImage(img, path);
+    UnloadImage(img);
+}
+
+static void pump_frames(RataShell *shell, RataArena *arena, int count) {
+    for (int f = 0; f < count; ++f) {
+        rata_arena_reset(arena);
+        BeginDrawing();
+        ui_shell_update_and_draw(shell, arena, 1.0 / 60.0);
+        EndDrawing();
+    }
+}
 
 int main(int argc, char **argv) {
     const char *shot_dir = NULL;
@@ -24,7 +46,9 @@ int main(int argc, char **argv) {
 
     RataShell *shell = (RataShell *)calloc(1u, sizeof(RataShell));
     RataWaveState *rw = (RataWaveState *)calloc(1u, sizeof(RataWaveState));
-    if (shell == NULL || rw == NULL) {
+    RataCalcState *rc = (RataCalcState *)calloc(1u, sizeof(RataCalcState));
+    if (shell == NULL || rw == NULL || rc == NULL) {
+        free(rc);
         free(rw);
         free(shell);
         rata_arena_destroy(&arena);
@@ -39,11 +63,35 @@ int main(int argc, char **argv) {
                           ui_ratawave_draw,
                           ui_ratawave_save,
                           ui_ratawave_load);
+    ui_workspace_register(&shell->registry,
+                          WS_RATACALC,
+                          rc,
+                          ui_ratacalc_init,
+                          ui_ratacalc_draw,
+                          ui_ratacalc_save,
+                          ui_ratacalc_load);
+
+    /* Verify [ratacalc] project save/load round-trip before opening window */
+    {
+        RataProjectDoc doc;
+        if (project_doc_init(&doc, 128u, &arena) != RATA_OK ||
+            ui_ratacalc_save(rc, &doc) != RATA_OK ||
+            ui_ratacalc_load(rc, &doc) != RATA_OK) {
+            fprintf(stderr, "ui_smoke: FAIL ratacalc project save/load round-trip\n");
+            free(rc);
+            free(rw);
+            free(shell);
+            rata_arena_destroy(&arena);
+            return 1;
+        }
+        rata_arena_reset(&arena);
+    }
 
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(1280, 800, "Rata Workspace UI Smoke");
     if (!IsWindowReady()) {
         fprintf(stderr, "ui_smoke: FAIL OpenGL/GLFW window failed to initialize\n");
+        free(rc);
         free(rw);
         free(shell);
         rata_arena_destroy(&arena);
@@ -57,6 +105,7 @@ int main(int argc, char **argv) {
     if (!shell->theme.has_custom_font) {
         fprintf(stderr, "ui_smoke: FAIL embedded Lora + JetBrains Mono font failed to load\n");
         CloseWindow();
+        free(rc);
         free(rw);
         free(shell);
         rata_arena_destroy(&arena);
@@ -74,6 +123,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "ui_smoke: FAIL missing or empty glyph U+%04X\n", glyph_check[i]);
             ui_theme_unload_font(&shell->theme);
             CloseWindow();
+            free(rc);
             free(rw);
             free(shell);
             rata_arena_destroy(&arena);
@@ -81,156 +131,121 @@ int main(int argc, char **argv) {
         }
     }
 
-    char shot_path[512];
+    char fname[64];
     for (int tab = 0; tab < RW_TAB_COUNT; ++tab) {
         shell->active_ws = WS_RATAWAVE;
         shell->show_about = false;
         shell->open_menu = RATA_MENU_NONE;
         rw->active_tab = tab;
-        for (int f = 0; f < 3; ++f) {
-            rata_arena_reset(&arena);
-            BeginDrawing();
-            ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-            EndDrawing();
-        }
-        if (shot_dir != NULL) {
-            snprintf(shot_path, sizeof(shot_path), "%s/tab_%d.png", shot_dir, tab);
-            Image img = LoadImageFromScreen();
-            ExportImage(img, shot_path);
-            UnloadImage(img);
-        }
+        pump_frames(shell, &arena, 3);
+        snprintf(fname, sizeof(fname), "tab_%d.png", tab);
+        save_shot(shot_dir, fname);
     }
 
-    /* Exercise Convolution bidirectional solve modes: Solve h[n], Solve x[n], and Verify all 3. */
+    /* Exercise Convolution bidirectional solve modes */
     rw->active_tab = RW_TAB_CONV;
     for (int sm = CONV_SOLVE_H; sm <= CONV_VERIFY_ALL; ++sm) {
         rw->conv_solve_mode = sm;
         ui_plot_view_reset(&rw->view_conv_top);
         ui_plot_view_reset(&rw->view_conv_bot);
-        for (int f = 0; f < 2; ++f) {
-            rata_arena_reset(&arena);
-            BeginDrawing();
-            ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-            EndDrawing();
-        }
-        if (shot_dir != NULL) {
-            snprintf(shot_path, sizeof(shot_path), "%s/conv_mode_%d.png", shot_dir, sm);
-            Image img = LoadImageFromScreen();
-            ExportImage(img, shot_path);
-            UnloadImage(img);
-        }
+        pump_frames(shell, &arena, 2);
+        snprintf(fname, sizeof(fname), "conv_mode_%d.png", sm);
+        save_shot(shot_dir, fname);
     }
     rw->conv_solve_mode = CONV_SOLVE_Y;
 
-    /* Exercise top-bar View menu dropdown and 135% UI zoom scaling. */
-    rw->active_tab = RW_TAB_SIGNAL;
+    /* Exercise all 6 RataCalc tabs + sub-modes (FM Bessel, Line Codes, Matched Filter) */
+    shell->active_ws = WS_RATACALC;
+    for (int tab = 0; tab < RC_TAB_COUNT; ++tab) {
+        rc->active_tab = tab;
+        pump_frames(shell, &arena, 3);
+        snprintf(fname, sizeof(fname), "ratacalc_tab_%d.png", tab);
+        save_shot(shot_dir, fname);
+    }
+
+    /* FM Bessel spectrum & Carson BW view */
+    rc->active_tab = RC_TAB_ANALOG_MOD;
+    rc->amod_kind = ANALOG_MOD_FM;
+    rc->amod_ac_v = 10.0;
+    rc->amod_am_v = 5.0;
+    rc->amod_fc_khz = 200.0;
+    rc->amod_fm_khz = 15.0;
+    rc->amod_kf_khz_v = 15.0;
+    ui_plot_view_reset(&rc->view_amod_wave);
+    ui_plot_view_reset(&rc->view_amod_spec);
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "ratacalc_fm_bessel.png");
+    rc->amod_kind = ANALOG_MOD_AM_DSBLC;
+
+    /* Baseband Line Codes & PSD sub-mode */
+    rc->active_tab = RC_TAB_PCM_LINE;
+    rc->pcm_submode = 1;
+    ui_plot_view_reset(&rc->view_line_wave);
+    ui_plot_view_reset(&rc->view_line_psd);
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "ratacalc_linecode.png");
+    rc->pcm_submode = 0;
+
+    /* Matched Filter sub-mode */
+    rc->active_tab = RC_TAB_BER_MF;
+    rc->ber_submode = 1;
+    ui_plot_view_reset(&rc->view_mf_pulses);
+    ui_plot_view_reset(&rc->view_mf_corr);
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "ratacalc_matched_filter.png");
+    rc->ber_submode = 0;
+
+    /* Exercise top-bar View menu dropdown and 135% UI zoom scaling on RataCalc */
+    rc->active_tab = RC_TAB_SHANNON;
     shell->open_menu = RATA_MENU_VIEW;
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
-    if (shot_dir != NULL) {
-        snprintf(shot_path, sizeof(shot_path), "%s/view_menu.png", shot_dir);
-        Image img = LoadImageFromScreen();
-        ExportImage(img, shot_path);
-        UnloadImage(img);
-    }
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "view_menu.png");
 
     shell->open_menu = RATA_MENU_NONE;
     ui_shell_set_scale(shell, 1.35f);
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
-    if (shot_dir != NULL) {
-        snprintf(shot_path, sizeof(shot_path), "%s/scaled_135.png", shot_dir);
-        Image img = LoadImageFromScreen();
-        ExportImage(img, shot_path);
-        UnloadImage(img);
-    }
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "ratacalc_scaled_135.png");
     ui_shell_set_scale(shell, 1.0f);
 
-    /* Exercise unit-circle pole clamping banner in LTI tab. */
+    /* Exercise unit-circle pole clamping banner in RataWave LTI tab */
+    shell->active_ws = WS_RATAWAVE;
     rw->active_tab = RW_TAB_LTI;
     snprintf(rw->lti_b_str, sizeof(rw->lti_b_str), "1");
     snprintf(rw->lti_a_str, sizeof(rw->lti_a_str), "1, 0, 1");
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
-    if (shot_dir != NULL) {
-        snprintf(shot_path, sizeof(shot_path), "%s/lti_clamped.png", shot_dir);
-        Image img = LoadImageFromScreen();
-        ExportImage(img, shot_path);
-        UnloadImage(img);
-    }
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "lti_clamped.png");
 
-    /* Exercise Coming Soon workspace, update-ready banner, restart modal, and About modal. */
+    /* Exercise Coming Soon workspace, update-ready banner, restart modal, and About modal */
     shell->active_ws = WS_RATALOOP;
     shell->update_status.supported = true;
     shell->update_status.state = RATA_UPD_READY;
     snprintf(shell->update_status.ready_version, sizeof(shell->update_status.ready_version), "0.2.0");
     snprintf(shell->update_status.message, sizeof(shell->update_status.message),
              "v0.2.0 ready \xe2\x80\x94 restart to apply.");
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
-    if (shot_dir != NULL) {
-        snprintf(shot_path, sizeof(shot_path), "%s/coming_soon.png", shot_dir);
-        Image img = LoadImageFromScreen();
-        ExportImage(img, shot_path);
-        UnloadImage(img);
-    }
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "coming_soon.png");
 
     shell->show_about = true;
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
-    if (shot_dir != NULL) {
-        snprintf(shot_path, sizeof(shot_path), "%s/about.png", shot_dir);
-        Image img = LoadImageFromScreen();
-        ExportImage(img, shot_path);
-        UnloadImage(img);
-    }
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "about.png");
 
     shell->show_about = false;
     shell->show_restart_update_modal = true;
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
+    pump_frames(shell, &arena, 2);
 
     shell->show_restart_update_modal = false;
     shell->update_status.supported = false;
     shell->update_status.is_nix_store = true;
     shell->update_status.state = RATA_UPD_IDLE;
     shell->show_about = true;
-    for (int f = 0; f < 2; ++f) {
-        rata_arena_reset(&arena);
-        BeginDrawing();
-        ui_shell_update_and_draw(shell, &arena, 1.0 / 60.0);
-        EndDrawing();
-    }
+    pump_frames(shell, &arena, 2);
 
     ui_theme_unload_font(&shell->theme);
     CloseWindow();
+    free(rc);
     free(rw);
     free(shell);
     rata_arena_destroy(&arena);
-    printf("ui_smoke: PASSED (embedded Lora + Greek/math glyphs, top menu bar, UI scaling, 6 RataWave tabs, pole-clamped LTI, Coming Soon, About & Update UI).\n");
+    printf("ui_smoke: PASSED (embedded Lora + Greek/math glyphs, top menu bar, UI scaling, 6 RataWave tabs, 6 RataCalc tabs + submodes, Coming Soon, About & Update UI).\n");
     return 0;
 }

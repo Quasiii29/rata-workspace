@@ -21,6 +21,8 @@ static float measure_symbol_width(FormulaSymKind sym, float sz) {
         case FSYM_ARROW:
             return sz * 0.90f;
         case FSYM_PI:
+        case FSYM_ALPHA:
+        case FSYM_SIGMA_LOWER:
         case FSYM_OMEGA_LOWER:
         case FSYM_DELTA_UPPER:
         case FSYM_PHI_UPPER:
@@ -34,6 +36,15 @@ static float measure_symbol_width(FormulaSymKind sym, float sz) {
         case FSYM_NE:
         case FSYM_ANGLE:
             return sz * 0.72f;
+        case FSYM_BETA:
+        case FSYM_ETA:
+        case FSYM_LAMBDA:
+            return sz * 0.68f;
+        case FSYM_GAMMA:
+        case FSYM_RHO:
+            return sz * 0.66f;
+        case FSYM_EPSILON:
+            return sz * 0.62f;
         case FSYM_CDOT:
         case FSYM_DEG:
             return sz * 0.40f;
@@ -218,6 +229,92 @@ static void draw_vector_symbol(FormulaSymKind sym, float x, float baseline_y, fl
                        (Vector2){x + w - 1.0f, top + sz * 0.26f}, thick, c);
             DrawLineEx((Vector2){cx, top + sz * 0.26f}, (Vector2){cx, bot}, thick, c);
             break;
+
+        case FSYM_ALPHA: {
+            float r = sz * 0.20f;
+            float cy = bot - r - sz * 0.02f;
+            DrawCircleLines((int)(x + w * 0.36f), (int)cy, r, c);
+            DrawLineEx((Vector2){x + w * 0.54f, cy - r * 0.75f},
+                       (Vector2){x + w * 0.86f, bot - sz * 0.02f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.86f, top + sz * 0.28f},
+                       (Vector2){x + w * 0.54f, cy + r * 0.75f}, thick, c);
+            break;
+        }
+
+        case FSYM_BETA:
+            DrawLineEx((Vector2){x + w * 0.22f, bot + sz * 0.18f},
+                       (Vector2){x + w * 0.22f, top + sz * 0.04f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.22f, top + sz * 0.04f},
+                       (Vector2){x + w * 0.68f, top + sz * 0.08f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.68f, top + sz * 0.08f},
+                       (Vector2){x + w * 0.74f, top + sz * 0.24f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.74f, top + sz * 0.24f},
+                       (Vector2){x + w * 0.28f, mid}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.28f, mid},
+                       (Vector2){x + w * 0.80f, mid + sz * 0.08f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.80f, mid + sz * 0.08f},
+                       (Vector2){x + w * 0.78f, bot - sz * 0.06f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.78f, bot - sz * 0.06f},
+                       (Vector2){x + w * 0.22f, bot}, thick, c);
+            break;
+
+        case FSYM_GAMMA:
+            DrawLineEx((Vector2){x + w * 0.14f, top + sz * 0.24f},
+                       (Vector2){cx, bot - sz * 0.02f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.86f, top + sz * 0.24f},
+                       (Vector2){cx, bot - sz * 0.02f}, thick, c);
+            DrawLineEx((Vector2){cx, bot - sz * 0.02f},
+                       (Vector2){x + w * 0.44f, bot + sz * 0.20f}, thick, c);
+            break;
+
+        case FSYM_EPSILON:
+            DrawLineEx((Vector2){x + w * 0.78f, top + sz * 0.26f},
+                       (Vector2){x + w * 0.26f, top + sz * 0.30f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.26f, top + sz * 0.30f},
+                       (Vector2){x + w * 0.22f, mid}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.22f, mid},
+                       (Vector2){x + w * 0.70f, mid}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.22f, mid},
+                       (Vector2){x + w * 0.26f, bot - sz * 0.06f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.26f, bot - sz * 0.06f},
+                       (Vector2){x + w * 0.82f, bot - sz * 0.02f}, thick, c);
+            break;
+
+        case FSYM_ETA:
+            DrawLineEx((Vector2){x + w * 0.20f, top + sz * 0.26f},
+                       (Vector2){x + w * 0.20f, bot}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.20f, top + sz * 0.34f},
+                       (Vector2){x + w * 0.50f, top + sz * 0.24f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.50f, top + sz * 0.24f},
+                       (Vector2){x + w * 0.76f, top + sz * 0.32f}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.76f, top + sz * 0.32f},
+                       (Vector2){x + w * 0.76f, bot + sz * 0.20f}, thick, c);
+            break;
+
+        case FSYM_LAMBDA:
+            DrawLineEx((Vector2){x + w * 0.22f, top + sz * 0.04f},
+                       (Vector2){x + w * 0.84f, bot}, thick, c);
+            DrawLineEx((Vector2){x + w * 0.52f, mid - sz * 0.02f},
+                       (Vector2){x + w * 0.16f, bot}, thick, c);
+            break;
+
+        case FSYM_RHO: {
+            float r = sz * 0.22f;
+            float cy = bot - r - sz * 0.02f;
+            DrawCircleLines((int)(x + w * 0.54f), (int)cy, r, c);
+            DrawLineEx((Vector2){x + w * 0.32f, cy},
+                       (Vector2){x + w * 0.24f, bot + sz * 0.20f}, thick, c);
+            break;
+        }
+
+        case FSYM_SIGMA_LOWER: {
+            float r = sz * 0.21f;
+            float cy = bot - r - sz * 0.02f;
+            DrawCircleLines((int)(x + w * 0.42f), (int)cy, r, c);
+            DrawLineEx((Vector2){x + w * 0.42f, cy - r},
+                       (Vector2){x + w - 1.5f, cy - r}, thick, c);
+            break;
+        }
 
         case FSYM_INT:
             DrawLineEx((Vector2){x + w * 0.65f, top - sz * 0.10f},

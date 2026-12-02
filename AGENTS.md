@@ -158,7 +158,7 @@ src/app/       Application entry point (main.c) and top-level lifecycle.
 - **NixOS (`flake.nix`)**:
   - `packages.default` and `apps.default` build and install binary, `.desktop`, icons, and licenses
     via `Makefile`, wrap runtime `LD_LIBRARY_PATH` (`libGL`, X11 libs, `libngspice`) and `PATH`
-    (`ghdl`), and track the `stable` branch (`github:omerd2905/rata-workspace/stable`) so
+    (`ghdl`), and track the `stable` branch (`github:Quasiii29/rata-workspace/stable`) so
     `nix profile install` / `nix profile upgrade` / `nix run` stay one command tracking published
     releases.
 - **Windows 11**:

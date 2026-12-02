@@ -10,7 +10,7 @@ Native desktop multi-workspace application in pure ISO **C11** for electrical-en
 
 Install (tracks the `stable` release branch):
 ```sh
-nix profile install github:omerd2905/rata-workspace/stable
+nix profile install github:Quasiii29/rata-workspace/stable
 ```
 
 Update:
@@ -20,16 +20,16 @@ nix profile upgrade rata-workspace
 
 Run without installing:
 ```sh
-nix run github:omerd2905/rata-workspace/stable
+nix run github:Quasiii29/rata-workspace/stable
 ```
 
 > **Bleeding edge (`main`)**: to run unreleased commits on `main`, omit `/stable`:
-> `nix run github:omerd2905/rata-workspace`
+> `nix run github:Quasiii29/rata-workspace`
 
 ### Windows 11
 
 Install (per-user, no administrator rights required):
-1. Download `rata-workspace-vX.Y.Z-windows-x86_64-setup.exe` from [GitHub Releases](https://github.com/omerd2905/rata-workspace/releases) (verify with `SHA256SUMS`).
+1. Download `rata-workspace-vX.Y.Z-windows-x86_64-setup.exe` from [GitHub Releases](https://github.com/Quasiii29/rata-workspace/releases) (verify with `SHA256SUMS`).
 2. Run the installer (installs to `%LOCALAPPDATA%\Programs\RataWorkspace`, adds it to your per-user `PATH`, creates a Start Menu entry and optional Desktop shortcut).
 
 Updates (zero configuration required):
@@ -67,7 +67,13 @@ make uninstall PREFIX="$HOME/.local"
    - Z-transform pole-zero map (equal-aspect unit circle, origin poles/zeros, BIBO stability verdict), frequency response with unit-circle pole clamping indicator, analytic group delay, and impulse/step/filtered LTI responses
    - Sampling & aliasing demo with exact phase negation (`phi -> -phi` in odd Nyquist zones), explicit Nyquist-boundary handling ($f \equiv 0$ or $f_s/2 \pmod{f_s}$ showing effective amplitude $A\cos\phi$ and unrecoverable phase), and Whittaker–Shannon sinc reconstruction
    - FIR (windowed-sinc Type-I linear phase) and IIR (Butterworth & Chebyshev Type I via pre-warped Bilinear Transform) filter designer
-2. **RataCalc** *(Coming Soon — Phase 2)* — General + communications solver
+2. **RataCalc** *(Implemented — Phase 2)* — Comms & EE Solver (`Given -> Formula -> Substitution -> Result` derivation sheet with SI prefixes `f`..`T`):
+   - Multi-statement variable-binding EE scratchpad (`;` / `\n`, `#` / `//` comments, exact 2019 SI `c`, `k_B`, `q_e`, `eta0`, `T0`) & RF power / Johnson–Nyquist thermal noise / Noise Figure ($T_e = T_0(F - 1)$, $N_0$, $\text{SNR}$, $E_b/N_0$) solver
+   - Analog modulation (`AM DSB-LC`, `DSB-SC`, `SSB-USB`, `FM`, `PM`) with modulation index $\mu/\beta$, overmodulation detection, Carson & 99% Bessel $J_n(\beta)$ energy bandwidth, power efficiency, time waveform & envelope, and discrete line spectrum
+   - Friis free-space & log-distance RF link budget (wavelength, EIRP, path loss, $P_r$, $C/N_0$, receiver sensitivity $P_{r,\min}$, fade margin, maximum range $d_{\max}$, and power cascade)
+   - Uniform mid-riser & $\mu$-law companded quantization SQNR, TDM PCM bit rate & Nyquist bandwidth, and baseband line codes (`Unipolar NRZ`, `Polar NRZ`, `Unipolar RZ`, `Bipolar AMI`, `Manchester`) waveforms + continuous PSD $S(f)/(A^2 T_b)$
+   - Bidirectional AWGN BER solver (`Eb/N0 <-> BER` via bisection for `BPSK`, `QPSK`, coherent/non-coherent `BFSK`, `DBPSK`, `16-QAM`, `64-QAM`) and optimal AWGN matched filter ($s(t)$, causal $h_{\text{opt}}(t) = s(T - t)$, correlator $y(t)$, $\text{SNR}_{\max} = 2 E_s / N_0$)
+   - Bidirectional Shannon–Hartley capacity (`Solve C`, `Solve SNR`, `Solve BW`) and bandwidth-efficiency plane ($\eta = R_b/B$ vs $(E_b/N_0)_{\min}$ with $-1.5917\,\text{dB}$ wideband limit)
 3. **RataLoop** *(Coming Soon — Phase 3)* — Control systems & block-diagram reduction
 4. **RataGate** *(Coming Soon — Phase 4)* — Event-driven digital logic simulator
 5. **RataForge** *(Coming Soon — Phase 5)* — VHDL editor, GHDL runner, VCD waveform viewer
