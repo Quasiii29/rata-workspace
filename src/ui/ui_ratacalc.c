@@ -15,7 +15,7 @@ void ui_ratacalc_draw_elided(const RataTheme *theme,
                              float max_width,
                              float font_size,
                              Color color) {
-    if (theme == NULL || text == NULL || text[0] == '\0' || max_width <= 8.0f) {
+    if (theme == NULL || text == NULL || text[0] == '\0' || max_width <= 2.0f) {
         return;
     }
     if ((float)ui_measure_text(theme, text, font_size) <= max_width) {
@@ -101,7 +101,11 @@ void ui_ratacalc_draw_sheet(Rectangle bounds,
             DrawRectangleLinesEx(card, 1.0f, t->border);
 
             /* Right-aligned result badge */
-            float badge_w = (float)ui_measure_text(t, sp->result_str, 12.0f) + 14.0f;
+            float tw = (float)ui_measure_text(t, sp->result_str, 12.0f);
+            float badge_w = tw + 14.0f;
+            if (badge_w < 26.0f) {
+                badge_w = 26.0f;
+            }
             float max_bw = card.width * 0.46f;
             if (badge_w > max_bw) {
                 badge_w = max_bw;
@@ -114,23 +118,26 @@ void ui_ratacalc_draw_sheet(Rectangle bounds,
             };
             DrawRectangleRec(badge, t->bg_button_active);
             DrawRectangleLinesEx(badge, 1.0f, t->accent);
-            ui_ratacalc_draw_elided(t, sp->result_str, badge.x + 6.0f, badge.y + 2.5f,
-                                    badge.width - 10.0f, 12.0f, t->text_primary);
+            float tx = (tw + 12.0f <= badge.width)
+                           ? (badge.x + (badge.width - tw) * 0.5f)
+                           : (badge.x + 6.0f);
+            ui_ratacalc_draw_elided(t, sp->result_str, tx, badge.y + 2.5f,
+                                    badge.width - 8.0f, 12.0f, t->text_primary);
 
             /* Step header elided strictly before badge */
             char hdr[128];
             snprintf(hdr, sizeof(hdr), "%zu. %s", i + 1u, sp->title);
             float hdr_max_w = badge.x - (card.x + 7.0f) - 6.0f;
             ui_ratacalc_draw_elided(t, hdr, card.x + 7.0f, card.y + 4.5f,
-                                    hdr_max_w, 12.0f, t->accent);
+                                     hdr_max_w, 12.0f, t->accent);
 
             /* Formula markup in middle */
-            float sub_h = (card_h >= 70.0f) ? 15.5f : 13.5f;
-            float f_top = card.y + 23.0f;
-            float f_h = card_h - 23.0f - sub_h - 2.0f;
+            float sub_h = (card_h >= 74.0f) ? 15.0f : 13.0f;
+            float f_top = card.y + 21.5f;
+            float f_h = card_h - 21.5f - sub_h - 1.5f;
             if (f_h >= 16.0f) {
                 Rectangle f_box = {card.x + 3.0f, f_top, card.width - 6.0f, f_h};
-                float f_sz = (card_h >= 82.0f) ? 13.5f : 11.8f;
+                float f_sz = (card_h >= 82.0f) ? 13.5f : ((card_h >= 68.0f) ? 11.4f : 10.2f);
                 ui_formula_draw(f_box, sp->formula, f_sz, t->text_primary, t, scratch);
             }
 

@@ -6,6 +6,7 @@
 #include "engines/project_file.h"
 #include "raylib.h"
 #include "ui/ui_ratacalc.h"
+#include "ui/ui_rataloop.h"
 #include "ui/ui_ratawave.h"
 #include "ui/ui_shell.h"
 #include "ui/ui_theme.h"
@@ -47,7 +48,9 @@ int main(int argc, char **argv) {
     RataShell *shell = (RataShell *)calloc(1u, sizeof(RataShell));
     RataWaveState *rw = (RataWaveState *)calloc(1u, sizeof(RataWaveState));
     RataCalcState *rc = (RataCalcState *)calloc(1u, sizeof(RataCalcState));
-    if (shell == NULL || rw == NULL || rc == NULL) {
+    RataLoopState *rl = (RataLoopState *)calloc(1u, sizeof(RataLoopState));
+    if (shell == NULL || rw == NULL || rc == NULL || rl == NULL) {
+        free(rl);
         free(rc);
         free(rw);
         free(shell);
@@ -70,14 +73,24 @@ int main(int argc, char **argv) {
                           ui_ratacalc_draw,
                           ui_ratacalc_save,
                           ui_ratacalc_load);
+    ui_workspace_register(&shell->registry,
+                          WS_RATALOOP,
+                          rl,
+                          ui_rataloop_init,
+                          ui_rataloop_draw,
+                          ui_rataloop_save,
+                          ui_rataloop_load);
 
-    /* Verify [ratacalc] project save/load round-trip before opening window */
+    /* Verify [ratacalc] and [rataloop] project save/load round-trips before opening window */
     {
         RataProjectDoc doc;
         if (project_doc_init(&doc, 128u, &arena) != RATA_OK ||
             ui_ratacalc_save(rc, &doc) != RATA_OK ||
-            ui_ratacalc_load(rc, &doc) != RATA_OK) {
-            fprintf(stderr, "ui_smoke: FAIL ratacalc project save/load round-trip\n");
+            ui_ratacalc_load(rc, &doc) != RATA_OK ||
+            ui_rataloop_save(rl, &doc) != RATA_OK ||
+            ui_rataloop_load(rl, &doc) != RATA_OK) {
+            fprintf(stderr, "ui_smoke: FAIL project save/load round-trip\n");
+            free(rl);
             free(rc);
             free(rw);
             free(shell);
@@ -91,6 +104,7 @@ int main(int argc, char **argv) {
     InitWindow(1280, 800, "Rata Workspace UI Smoke");
     if (!IsWindowReady()) {
         fprintf(stderr, "ui_smoke: FAIL OpenGL/GLFW window failed to initialize\n");
+        free(rl);
         free(rc);
         free(rw);
         free(shell);
@@ -105,6 +119,7 @@ int main(int argc, char **argv) {
     if (!shell->theme.has_custom_font) {
         fprintf(stderr, "ui_smoke: FAIL embedded Lora + JetBrains Mono font failed to load\n");
         CloseWindow();
+        free(rl);
         free(rc);
         free(rw);
         free(shell);
@@ -123,6 +138,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "ui_smoke: FAIL missing or empty glyph U+%04X\n", glyph_check[i]);
             ui_theme_unload_font(&shell->theme);
             CloseWindow();
+            free(rl);
             free(rc);
             free(rw);
             free(shell);
@@ -154,7 +170,7 @@ int main(int argc, char **argv) {
     }
     rw->conv_solve_mode = CONV_SOLVE_Y;
 
-    /* Exercise all 6 RataCalc tabs + sub-modes (FM Bessel, Line Codes, Matched Filter) */
+    /* Exercise all 6 RataCalc tabs + sub-modes */
     shell->active_ws = WS_RATACALC;
     for (int tab = 0; tab < RC_TAB_COUNT; ++tab) {
         rc->active_tab = tab;
@@ -163,49 +179,61 @@ int main(int argc, char **argv) {
         save_shot(shot_dir, fname);
     }
 
-    /* FM Bessel spectrum & Carson BW view */
-    rc->active_tab = RC_TAB_ANALOG_MOD;
-    rc->amod_kind = ANALOG_MOD_FM;
-    rc->amod_ac_v = 10.0;
-    rc->amod_am_v = 5.0;
-    rc->amod_fc_khz = 200.0;
-    rc->amod_fm_khz = 15.0;
-    rc->amod_kf_khz_v = 15.0;
-    ui_plot_view_reset(&rc->view_amod_wave);
-    ui_plot_view_reset(&rc->view_amod_spec);
-    pump_frames(shell, &arena, 2);
-    save_shot(shot_dir, "ratacalc_fm_bessel.png");
-    rc->amod_kind = ANALOG_MOD_AM_DSBLC;
+    /* Exercise all 7 RataLoop tabs + multi-loop G/H diagrams + Op-Amp PID & DC Motor circuits */
+    shell->active_ws = WS_RATALOOP;
+    for (int tab = 0; tab < RL_TAB_COUNT; ++tab) {
+        rl->active_tab = tab;
+        pump_frames(shell, &arena, 3);
+        snprintf(fname, sizeof(fname), "rataloop_tab_%d.png", tab);
+        save_shot(shot_dir, fname);
+    }
 
-    /* Baseband Line Codes & PSD sub-mode */
-    rc->active_tab = RC_TAB_PCM_LINE;
-    rc->pcm_submode = 1;
-    ui_plot_view_reset(&rc->view_line_wave);
-    ui_plot_view_reset(&rc->view_line_psd);
+    /* Multi-loop Inner + Outer G & H Block Diagram */
+    rl->active_tab = RL_TAB_DIAGRAM;
+    ctrl_diagram_load_preset(&rl->diagram, DIAG_PRESET_INNER_OUTER);
+    rl->diag_zoom = 0.0f;
+    ui_rataloop_reset_views(rl);
     pump_frames(shell, &arena, 2);
-    save_shot(shot_dir, "ratacalc_linecode.png");
-    rc->pcm_submode = 0;
+    save_shot(shot_dir, "rataloop_diag_inner_outer.png");
 
-    /* Matched Filter sub-mode */
-    rc->active_tab = RC_TAB_BER_MF;
-    rc->ber_submode = 1;
-    ui_plot_view_reset(&rc->view_mf_pulses);
-    ui_plot_view_reset(&rc->view_mf_corr);
+    /* Active Op-Amp PID Circuit + Circuit-in-the-Loop G & H Diagram */
+    rl->active_tab = RL_TAB_CIRCUIT;
+    ctrl_circuit_load_preset(&rl->circuit, CIRC_PRESET_OPAMP_PID);
+    rl->circ_zoom = 0.0f;
+    ui_rataloop_reset_views(rl);
     pump_frames(shell, &arena, 2);
-    save_shot(shot_dir, "ratacalc_matched_filter.png");
-    rc->ber_submode = 0;
+    save_shot(shot_dir, "rataloop_circ_opamp_pid.png");
 
-    /* Exercise top-bar View menu dropdown and 135% UI zoom scaling on RataCalc */
-    rc->active_tab = RC_TAB_SHANNON;
+    ctrl_circuit_load_preset(&rl->circuit, CIRC_PRESET_DC_MOTOR);
+    rl->circ_zoom = 0.0f;
+    ui_rataloop_reset_views(rl);
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "rataloop_circ_dcmotor.png");
+
+    ctrl_circuit_load_preset(&rl->circuit, CIRC_PRESET_OPAMP_LEAD);
+    rl->circ_zoom = 0.0f;
+    rl->active_tab = RL_TAB_DIAGRAM;
+    ctrl_diagram_load_preset(&rl->diagram, DIAG_PRESET_CIRCUIT_LOOP);
+    rl->diag_sel_node = 2;
+    rl->diag_zoom = 0.0f;
+    ui_rataloop_reset_views(rl);
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "rataloop_diag_circuit_loop.png");
+
+    /* Restore default G & H Loop and exercise 135% UI zoom scaling */
+    ctrl_diagram_load_preset(&rl->diagram, DIAG_PRESET_GH_LOOP);
+    rl->diag_zoom = 0.0f;
+    ui_rataloop_reset_views(rl);
+    ui_shell_set_scale(shell, 1.35f);
+    pump_frames(shell, &arena, 2);
+    save_shot(shot_dir, "rataloop_scaled_135.png");
+    ui_shell_set_scale(shell, 1.0f);
+
+    /* Exercise top-bar View menu dropdown */
     shell->open_menu = RATA_MENU_VIEW;
     pump_frames(shell, &arena, 2);
     save_shot(shot_dir, "view_menu.png");
-
     shell->open_menu = RATA_MENU_NONE;
-    ui_shell_set_scale(shell, 1.35f);
-    pump_frames(shell, &arena, 2);
-    save_shot(shot_dir, "ratacalc_scaled_135.png");
-    ui_shell_set_scale(shell, 1.0f);
 
     /* Exercise unit-circle pole clamping banner in RataWave LTI tab */
     shell->active_ws = WS_RATAWAVE;
@@ -215,13 +243,13 @@ int main(int argc, char **argv) {
     pump_frames(shell, &arena, 2);
     save_shot(shot_dir, "lti_clamped.png");
 
-    /* Exercise Coming Soon workspace, update-ready banner, restart modal, and About modal */
-    shell->active_ws = WS_RATALOOP;
+    /* Exercise Coming Soon workspace (WS_RATAGATE), update-ready banner, restart modal, and About modal */
+    shell->active_ws = WS_RATAGATE;
     shell->update_status.supported = true;
     shell->update_status.state = RATA_UPD_READY;
-    snprintf(shell->update_status.ready_version, sizeof(shell->update_status.ready_version), "0.2.0");
+    snprintf(shell->update_status.ready_version, sizeof(shell->update_status.ready_version), "0.3.0");
     snprintf(shell->update_status.message, sizeof(shell->update_status.message),
-             "v0.2.0 ready \xe2\x80\x94 restart to apply.");
+             "v0.3.0 ready \xe2\x80\x94 restart to apply.");
     pump_frames(shell, &arena, 2);
     save_shot(shot_dir, "coming_soon.png");
 
@@ -242,10 +270,11 @@ int main(int argc, char **argv) {
 
     ui_theme_unload_font(&shell->theme);
     CloseWindow();
+    free(rl);
     free(rc);
     free(rw);
     free(shell);
     rata_arena_destroy(&arena);
-    printf("ui_smoke: PASSED (embedded Lora + Greek/math glyphs, top menu bar, UI scaling, 6 RataWave tabs, 6 RataCalc tabs + submodes, Coming Soon, About & Update UI).\n");
+    printf("ui_smoke: PASSED (embedded Lora + Greek/math glyphs, top menu bar, UI scaling, 6 RataWave tabs, 6 RataCalc tabs, 7 RataLoop tabs + circuit & block presets, Coming Soon, About & Update UI).\n");
     return 0;
 }

@@ -59,5 +59,6 @@ static inline void test_run(TestContext *t, const char *name, TestFn fn) {
 void run_core_tests(TestContext *t);
 void run_engine_tests(TestContext *t);
 void run_ratacalc_tests(TestContext *t);
+void run_rataloop_tests(TestContext *t);
 
 #endif /* RATA_TEST_RUNNER_H */

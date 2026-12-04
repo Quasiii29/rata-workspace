@@ -74,7 +74,11 @@ make uninstall PREFIX="$HOME/.local"
    - Uniform mid-riser & $\mu$-law companded quantization SQNR, TDM PCM bit rate & Nyquist bandwidth, and baseband line codes (`Unipolar NRZ`, `Polar NRZ`, `Unipolar RZ`, `Bipolar AMI`, `Manchester`) waveforms + continuous PSD $S(f)/(A^2 T_b)$
    - Bidirectional AWGN BER solver (`Eb/N0 <-> BER` via bisection for `BPSK`, `QPSK`, coherent/non-coherent `BFSK`, `DBPSK`, `16-QAM`, `64-QAM`) and optimal AWGN matched filter ($s(t)$, causal $h_{\text{opt}}(t) = s(T - t)$, correlator $y(t)$, $\text{SNR}_{\max} = 2 E_s / N_0$)
    - Bidirectional Shannon–Hartley capacity (`Solve C`, `Solve SNR`, `Solve BW`) and bandwidth-efficiency plane ($\eta = R_b/B$ vs $(E_b/N_0)_{\min}$ with $-1.5917\,\text{dB}$ wideband limit)
-3. **RataLoop** *(Coming Soon — Phase 3)* — Control systems & block-diagram reduction
+3. **RataLoop** *(Implemented — Phase 3)* — Control Systems:
+   - Digital-FSM-inspired interactive `G` & `H` block-diagram canvas (drag blocks/junctions, right-drag / Shift+drag curved feedback/feedforward wires, right-click to add blocks/summing junctions or flip `+/-` polarity) with exact rational-polynomial reduction to $L(s)$ and $T(s) = Y(s)/R(s)$
+   - Interactive `s`-domain RLC + Ideal Op-Amp + Armature DC-Motor circuit schematic builder (`RC`, `RLC`, `Passive Lead`, `Op-Amp Lead`, `Op-Amp PID`, `DC Motor`, plus custom node/branch networks) solved via Modified Nodal Analysis $(G + s E)X(s) = B$ to exact $G_{\text{circ}}(s)$ and live-linkable into any `[CKT]` block in the diagram
+   - Direct TF, ZPK, State-Space (Faddeev–LeVerrier <-> Controllable Canonical), and 2nd-order `%OS` / $T_s$ spec synthesis
+   - Exact matrix-exponential step & impulse responses ($t_r, t_p, \%OS, T_s, y_{\text{ss}}$), Bode Magnitude/Unwrapped Phase with Gain & Phase margins, equal-aspect Nyquist contour with Cauchy $Z = N + P$ verdict, Evan's Root Locus ($1 + K L(s) = 0$) with interactive gain $K$, and Routh–Hurwitz table (`+eps` & $dA/ds$ special cases) + Unity-Feedback $K_p, K_v, K_a$ steady-state error
 4. **RataGate** *(Coming Soon — Phase 4)* — Event-driven digital logic simulator
 5. **RataForge** *(Coming Soon — Phase 5)* — VHDL editor, GHDL runner, VCD waveform viewer
 6. **RataSim** *(Coming Soon — Phase 6)* — Schematic editor & libngspice analog simulation

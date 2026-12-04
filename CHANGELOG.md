@@ -3,6 +3,19 @@
 All notable changes to **Rata Workspace** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- **RataLoop (Phase 3 — Control Systems Workspace, `src/ui/ui_rataloop.c`, `src/ui/ui_rataloop_canvas.c`, `src/ui/ui_rataloop_circuit.c`, `src/ui/ui_rataloop_freq.c`)**:
+  - **Digital-FSM-Inspired Interactive `G` & `H` Block-Diagram Canvas (`src/engines/ctrl_diagram.c`)**: drag-and-drop visual block-diagram graph editor supporting Reference Input $R(s)$, Summing Junctions $\Sigma$ (`+` / `−` polarity toggle), Pickoff nodes, Transfer-Function Blocks $[G_i(s)]$ / $[H_i(s)]$ / $[C_i(s)]$, Output $Y(s)$, right-drag / Shift+drag wiring with draggable curved feedback/feedforward Bézier handles, right-click quick-create popup, and exact rational-polynomial linear-system reduction $(I - W(s))X(s) = B(s)$ computing both overall $T(s) = Y(s)/R(s)$ and loop-break return ratio $L(s)$.
+  - **Interactive `s`-Domain Electrical Circuit -> $G(s)$ Builder (`src/engines/ctrl_circuit.c`)**: schematic node-and-branch builder with vector IEEE schematic symbols (`R`, `C`, `L`, `Wire`, `Ideal Op-Amp` with local `V+` grounds, `Armature DC Motor` speed/position transducer, `Vin`, `Vout`, `GND`), SI value parsing (`10k`, `100n`, `4.7u`, `22m`), textbook EE presets (`RC Low-Pass`, `Series RLC`, `Passive Lead`, `Op-Amp Lead`, `Op-Amp PID`, `DC Motor`), frequency-scaled Modified Nodal Analysis $(G + s E)X(s) = B$ solving arbitrary networks to exact rational $G_{\text{circ}}(s) = V_{\text{out}}(s)/V_{\text{in}}(s)$, and live `[CKT]` block linking directly inside `G` & `H` control loops.
+  - **Transfer-Function, ZPK, State-Space, Spec Synthesis & Block Netlist Engines (`src/engines/ctrl_sys.c`, `src/engines/ctrl_block.c`)**: Faddeev–LeVerrier <-> Controllable Canonical state-space conversion, 2nd-order `%OS` / $T_s$ synthesis, scaled monic Euclidean polynomial GCD `ctrl_tf_minreal` (exact cancellation even on repeated roots), and multi-statement block-reduction netlist parser.
+  - **Time, Frequency, Root-Locus & Routh/SSE Analysis (`src/engines/ctrl_response.c`)**: exact scaling-and-squaring matrix-exponential unit step & impulse responses ($t_r, t_p, \%OS, T_s, y_{\text{ss}}$), log-frequency Bode Magnitude & analytic-sheet unwrapped Phase with worst-case Gain & Phase margins, equal-aspect polar Nyquist contour with $j\omega$-axis RHP indentation & Cauchy $Z = N + P$ encirclement verdict, continuous branch-matched Evan's Root Locus $1 + K L(s) = 0$ with live gain $K$, and Routh–Hurwitz array (including $+\epsilon$ first-column zero shift and $dA(s)/ds$ all-zero row handling) paired with Unity-Feedback Steady-State Error ($K_p, K_v, K_a, e_{\text{ss}}$ & Final Value Theorem stability guard).
+  - `[rataloop]` `.rata` project file persistence (saving full block-diagram graphs and circuit schematics), textbook ground-truth unit suite (`tests/test_rataloop.c`), and `fuzz_ctrl_block` fuzz harness.
+
+### Changed
+- **Derivation Sheet Badges (`src/ui/ui_ratacalc.c`)**: enforced minimum badge width and centered short result strings so narrow single-character badges (such as `"1"`) render crisply across RataCalc and RataLoop.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

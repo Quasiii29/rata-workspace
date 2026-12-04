@@ -7,6 +7,7 @@
 #include "core/arena.h"
 #include "raylib.h"
 #include "ui/ui_ratacalc.h"
+#include "ui/ui_rataloop.h"
 #include "ui/ui_ratawave.h"
 #include "ui/ui_shell.h"
 #include "ui/ui_theme.h"
@@ -82,8 +83,10 @@ int main(int argc, char **argv) {
     RataShell *shell = (RataShell *)calloc(1u, sizeof(RataShell));
     RataWaveState *ratawave = (RataWaveState *)calloc(1u, sizeof(RataWaveState));
     RataCalcState *ratacalc = (RataCalcState *)calloc(1u, sizeof(RataCalcState));
-    if (shell == NULL || ratawave == NULL || ratacalc == NULL) {
+    RataLoopState *rataloop = (RataLoopState *)calloc(1u, sizeof(RataLoopState));
+    if (shell == NULL || ratawave == NULL || ratacalc == NULL || rataloop == NULL) {
         fprintf(stderr, "rata-workspace: failed to allocate application state.\n");
+        free(rataloop);
         free(ratacalc);
         free(ratawave);
         free(shell);
@@ -107,6 +110,13 @@ int main(int argc, char **argv) {
                           ui_ratacalc_draw,
                           ui_ratacalc_save,
                           ui_ratacalc_load);
+    ui_workspace_register(&shell->registry,
+                          WS_RATALOOP,
+                          rataloop,
+                          ui_rataloop_init,
+                          ui_rataloop_draw,
+                          ui_rataloop_save,
+                          ui_rataloop_load);
     ui_shell_load_settings(shell, &frame_arena);
     if (updater != NULL) {
         ui_shell_set_updater(shell, updater, shell_poll_updater, shell_trigger_update_check);
@@ -119,6 +129,7 @@ int main(int argc, char **argv) {
     InitWindow(1280, 800, "Rata Workspace");
     if (!IsWindowReady()) {
         fprintf(stderr, "rata-workspace: failed to initialize OpenGL/GLFW window.\n");
+        free(rataloop);
         free(ratacalc);
         free(ratawave);
         free(shell);
@@ -181,6 +192,7 @@ int main(int argc, char **argv) {
         (void)app_updater_launch_pending(updater);
     }
 
+    free(rataloop);
     free(ratacalc);
     free(ratawave);
     free(shell);
